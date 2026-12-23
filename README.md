@@ -1,9 +1,12 @@
-# Melanoma Detection from Dermoscopic Images
+# Classical Image-Processing Pipeline for Skin Lesion Analysis
 
-A classical computer-vision + machine-learning pipeline that classifies skin lesions as **benign or malignant (melanoma)**. Segmentation and feature extraction are built from well-understood, interpretable techniques (morphological filtering, Otsu thresholding, colour/texture descriptors inspired by the dermatologists' ABCD rule). No deep network is trained, the only learned component is a small tree-based classifier on top of the hand-crafted features.
+An end-to-end computer-vision pipeline for dermoscopic images, built only from **classical image processing and lightweight models**: hair removal, lesion segmentation, hand-crafted colour/texture features and a small tree-based classifier (benign vs. melanoma). No deep network is used, so every stage can be inspected and its errors traced.
 
-Final project for *Tratamiento de Imágenes por Computadora* (Image Processing), Facultad de Ingeniería, Universidad de la República (Uruguay), 2023.
+The goal is to show the whole pipeline and how errors move through it, not to compete with modern methods. Segmentation works reasonably well (test Jaccard 0.68), while **the final classifier is only slightly better than chance** (balanced accuracy 58%). The [results](#results) look at why.
 
+> Course project, not a diagnostic tool. Do not use it for medical decisions.
+
+Final project for *Tratamiento de Imágenes por Computadora* (Image Processing), Facultad de Ingeniería, Universidad de la República (Uruguay), 2023. Authors: **Pedro Pertusso** and **Mauricio Olivera**.
 
 <p align="center"><img src="assets/pipeline.png" width="720" alt="Pipeline: preprocessing, segmentation, feature extraction, classification"></p>
 
@@ -20,7 +23,7 @@ Final project for *Tratamiento de Imágenes por Computadora* (Image Processing),
 
 ## Results
 
-Data: sub-set of the [ISIC 2017](https://challenge.isic-archive.com/data/#2017) challenge (strong class imbalance, melanoma is the minority class) plus a small hand-picked ISIC 2018 subset.
+Data: 1,735 images from the [ISIC 2017](https://challenge.isic-archive.com/data/#2017) challenge, in a stratified split of 1,031 train / 183 validation / 521 test (about 20% melanoma), plus a small ISIC 2018 subset of 51 images.
 
 **Segmentation (mean Jaccard index)**
 
@@ -28,17 +31,29 @@ Data: sub-set of the [ISIC 2017](https://challenge.isic-archive.com/data/#2017) 
 |---|---|---|---|
 | 0.701 | 0.704 | 0.680 | 0.870 |
 
+The ISIC 2018 subset was selected to contain fewer difficult images and was also looked at while comparing models, so its score is not an independent estimate. The test column is the one to trust.
+
 **Classification on the test set** (417 benign / 104 malignant), final model vs. a *reference* model trained on features extracted from the ground-truth masks:
 
-| Model | Recall (melanoma) | Precision | False negatives | False positives |
-|---|---|---|---|---|
-| Final (own segmentation) | 76.9 % (80/104) | 24.0 % | 24 | 253 |
-| Reference (ground-truth masks) | 72.1 % (75/104) | 29.3 % | 29 | 181 |
+| Model | Recall (melanoma) | Specificity | Precision | Balanced accuracy | False negatives | False positives |
+|---|---:|---:|---:|---:|---:|---:|
+| Final (own segmentation) | 76.9% (80/104) | 39.3% (164/417) | 24.0% | 58.1% | 24 | 253 |
+| Reference (ground-truth masks) | 72.1% (75/104) | 56.6% (236/417) | 29.3% | 64.4% | 29 | 181 |
+| Chance level | – | – | 20.0% | 50.0% | – | – |
 
 <p align="center"><img src="assets/confusion_matrices_test.png" width="720" alt="Test confusion matrices"></p>
 
-The thresholds were deliberately set to favour recall, since missing a melanoma is far more costly than a false alarm. The price is a high false-positive rate.
-The error analysis traces much of it to a minority of badly segmented images (Jaccard ≈ 0) that inject noise into the features. Promising next steps are CNN-based segmentation and shape/border/symmetry features, which the ABCD rule uses but the current features don't capture.
+### What the results show
+
+- **The threshold favours recall.** Missing a melanoma costs far more than a false alarm, so the decision threshold was set low. Even so, 61% of benign lesions are flagged, which is far too many for real use.
+- **Segmentation is part of the problem.** Some images are segmented very badly (Jaccard ≈ 0), which adds noise to the features. Using ground-truth masks raises balanced accuracy from 58% to 64%.
+- **It is not the whole problem.** Even with ground-truth masks the classifier stays weak, which points to the features and the classifier. The features describe colour and texture, but not asymmetry, border or size, which the ABCD rule also relies on.
+
+### Possible next steps
+
+- Add shape, border and symmetry features.
+- Replace the segmentation with a U-Net, and compare the classifier with a pretrained CNN or ViT on the same split.
+- Report threshold-independent metrics such as ROC-AUC.
 
 ## Repository structure
 
@@ -60,4 +75,7 @@ The error analysis traces much of it to a minority of badly segmented images (Ja
 
 ## Data & attribution
 
-Images come from the ISIC Archive challenges (2017, 2018); please follow their [terms of use and licenses](https://challenge.isic-archive.com/) if you download them.
+Images come from the ISIC Archive challenges. According to the [ISIC challenge data page](https://challenge.isic-archive.com/data/), the 2017 data is released under CC-0 and the 2018 data under CC-BY-NC (non-commercial, with attribution). Example images and figures derived from them in this repository remain under those terms.
+
+- ISIC 2017: Codella et al., "Skin Lesion Analysis Toward Melanoma Detection: A Challenge at the 2017 International Symposium on Biomedical Imaging (ISBI), Hosted by the International Skin Imaging Collaboration (ISIC)", [arXiv:1710.05006](https://arxiv.org/abs/1710.05006).
+- ISIC 2018: Codella et al., "Skin Lesion Analysis Toward Melanoma Detection 2018: A Challenge Hosted by the International Skin Imaging Collaboration (ISIC)", [arXiv:1902.03368](https://arxiv.org/abs/1902.03368); Tschandl et al., "The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions", *Scientific Data* 5, 180161 (2018), [doi:10.1038/sdata.2018.161](https://doi.org/10.1038/sdata.2018.161).

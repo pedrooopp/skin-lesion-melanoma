@@ -8,9 +8,9 @@ To run notebooks `02`–`05`, recreate this layout:
 ```
 data/Subconjunto_2018/
 ├── images/     # ISIC_XXXXXXX.jpg   (dermoscopic images)
-├── masks/      # ISIC_XXXXXXX.png   (ground-truth lesion masks)
+├── masks/      # ISIC_XXXXXXX_Segmentation.png   (ground-truth lesion masks)
 └── list.csv    # image ids + melanoma label, no header
 ```
 
 The pre-computed features for this subset are already included in [`../features/`](../features), so the
-classification notebook (`05`) can be explored without the images.
+models in `05` can be evaluated without the images. The notebook cells that display a lesion do need them.

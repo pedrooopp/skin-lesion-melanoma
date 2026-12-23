@@ -3,6 +3,7 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 .DS_Store
+__MACOSX/
 
 # Raw image data is not tracked (see data/Subconjunto_2018/README.md)
 data/Subconjunto_2018/images/
